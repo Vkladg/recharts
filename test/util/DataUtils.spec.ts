@@ -31,6 +31,7 @@ describe('mathSign', () => {
 
   it('(100)', () => {
     expect(mathSign(100)).toBe(1);
+    expect(mathSign(1)).toBe(1);
   });
 
   it('(-100)', () => {
