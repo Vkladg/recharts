@@ -82,11 +82,17 @@ export type GraphicalItemsState = {
    * The order is arbitrary; do not expect that indexes here will be the same as indexes elsewhere.
    */
   polarItems: ReadonlyArray<PolarGraphicalItemSettings>;
+  /**
+   * Grows when an item mounts into a chart that already has items. All items then register again,
+   * and because React runs effects in the order of the tree, they end up in the order of the JSX.
+   */
+  orderVersion: number;
 };
 
 const initialState: GraphicalItemsState = {
   cartesianItems: [],
   polarItems: [],
+  orderVersion: 0,
 };
 
 type ReplacePayload<T> = {
@@ -123,6 +129,12 @@ const graphicalItemsSlice = createSlice({
       },
       prepare: prepareAutoBatched<CartesianGraphicalItemSettings>(),
     },
+    restoreGraphicalItemsOrder: {
+      reducer(state) {
+        state.orderVersion += 1;
+      },
+      prepare: prepareAutoBatched<void>(),
+    },
     addPolarGraphicalItem: {
       reducer(state, action: PayloadAction<PolarGraphicalItemSettings>) {
         state.polarItems.push(castDraft(action.payload));
@@ -155,6 +167,7 @@ export const {
   addCartesianGraphicalItem,
   replaceCartesianGraphicalItem,
   removeCartesianGraphicalItem,
+  restoreGraphicalItemsOrder,
   addPolarGraphicalItem,
   removePolarGraphicalItem,
   replacePolarGraphicalItem,

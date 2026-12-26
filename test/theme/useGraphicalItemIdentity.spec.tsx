@@ -29,6 +29,7 @@ function createWrapper(dataKeys: ReadonlyArray<string>) {
     graphicalItems: {
       cartesianItems: dataKeys.map((dataKey, index) => createLineSettings(`line-${index}`, dataKey)),
       polarItems: [],
+      orderVersion: 0,
     },
   };
 
