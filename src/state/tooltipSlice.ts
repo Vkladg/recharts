@@ -466,8 +466,20 @@ const tooltipSlice = createSlice({
     },
     setSyncInteraction(state, action: PayloadAction<TooltipSyncState>) {
       state.syncInteraction = action.payload;
+      if (action.payload.sourceViewBox != null) {
+        // The other chart was used last, so an interaction left active in this chart is over.
+        state.itemInteraction.hover.active = false;
+        state.itemInteraction.click.active = false;
+        state.axisInteraction.hover.active = false;
+        state.axisInteraction.click.active = false;
+        state.keyboardInteraction.active = false;
+      }
     },
     setKeyboardInteraction(state, action: PayloadAction<KeyboardTooltipActionPayload>) {
+      if (action.payload.active) {
+        state.syncInteraction.active = false;
+        state.syncInteraction.sourceViewBox = undefined;
+      }
       state.keyboardInteraction.active = action.payload.active;
       state.keyboardInteraction.index = action.payload.activeIndex;
       state.keyboardInteraction.coordinate = action.payload.activeCoordinate;

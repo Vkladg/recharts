@@ -35,6 +35,7 @@ import {
   hideTooltip,
   showTooltip,
   showTooltipOnCoordinate,
+  showTooltipOnCoordinateTouch,
 } from './tooltipTestHelpers';
 import {
   areaChartMouseHoverTooltipSelector,
@@ -1148,6 +1149,93 @@ describe('Tooltip synchronization', () => {
 
       expectTooltipPayload(getChart(container, 'chart-b'), 'Page B', ['uv : 300']);
       expect(getChart(container, 'chart-b').querySelector('.recharts-tooltip-cursor')).toBeVisible();
+    });
+  });
+
+  describe('when the charts are used one after another', () => {
+    const classNames = ['chart-a', 'chart-b', 'chart-c'];
+
+    const renderCharts = (trigger: 'hover' | 'click') => {
+      const { container } = render(
+        <>
+          {classNames.map(className => (
+            <LineChart
+              key={className}
+              className={className}
+              width={400}
+              height={400}
+              data={PageData}
+              syncId="last-used"
+            >
+              <XAxis dataKey="name" />
+              <Line isAnimationActive={false} dataKey="uv" />
+              <Tooltip trigger={trigger} />
+            </LineChart>
+          ))}
+        </>,
+      );
+      return classNames.map(className => {
+        const chart = container.querySelector(`.${className}`);
+        assertNotNull(chart);
+        return chart;
+      });
+    };
+
+    const click = (chart: Element, clientX: number) => {
+      fireEvent.click(chart, { clientX, clientY: 200 });
+    };
+
+    const focus = (chart: Element) => {
+      const surface = chart.querySelector<SVGElement>('svg.recharts-surface');
+      assertNotNull(surface);
+      act(() => surface.focus());
+    };
+
+    const expectAllCharts = (charts: ReadonlyArray<Element>, label: string, value: string) => {
+      charts.forEach(chart => expectTooltipPayload(chart, label, [value]));
+    };
+
+    it('should follow the last click', () => {
+      const charts = renderCharts('click');
+
+      click(charts[0], 80);
+      expectAllCharts(charts, 'Page B', 'uv : 300');
+
+      click(charts[1], 320);
+      expectAllCharts(charts, 'Page E', 'uv : 278');
+
+      click(charts[0], 240);
+      expectAllCharts(charts, 'Page D', 'uv : 200');
+    });
+
+    it('should follow the last touch', () => {
+      const charts = renderCharts('hover');
+
+      showTooltipOnCoordinateTouch(charts[0], undefined, { clientX: 80, clientY: 200 });
+      expectAllCharts(charts, 'Page B', 'uv : 300');
+
+      showTooltipOnCoordinateTouch(charts[1], undefined, { clientX: 320, clientY: 200 });
+      expectAllCharts(charts, 'Page E', 'uv : 278');
+    });
+
+    it('should follow the mouse in one chart after the keyboard in another', () => {
+      const charts = renderCharts('hover');
+
+      focus(charts[0]);
+      expectAllCharts(charts, 'Page A', 'uv : 400');
+
+      showTooltipOnCoordinate(charts[1], undefined, { clientX: 320, clientY: 200 });
+      expectAllCharts(charts, 'Page E', 'uv : 278');
+    });
+
+    it('should follow the keyboard in one chart after a click in another', () => {
+      const charts = renderCharts('click');
+
+      click(charts[0], 320);
+      expectAllCharts(charts, 'Page E', 'uv : 278');
+
+      focus(charts[1]);
+      expectAllCharts(charts, 'Page A', 'uv : 400');
     });
   });
 });
